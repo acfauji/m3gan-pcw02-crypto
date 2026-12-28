@@ -8,6 +8,7 @@ when needed. Standard library only; no network access.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -35,7 +36,17 @@ def main() -> int:
     shutil.copyfile(source, destination)
 
     size = destination.stat().st_size
-    print(f"copied PREDICTED.json ({size} bytes) from {source} to {destination}")
+    try:
+        receipt = json.loads(destination.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print(f"error: copied PREDICTED.json is not valid JSON: {exc}", file=sys.stderr)
+        return 1
+
+    handle = receipt.get("handle", "<missing>") if isinstance(receipt, dict) else "<missing>"
+    print(
+        f"copied PREDICTED.json ({size} bytes) from {source} to {destination}; "
+        f"verified handle={handle}"
+    )
     return 0
 
 
